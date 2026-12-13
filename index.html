@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>GRID SHUFFLER | HATANAZO CUP</title>
+<style>
+:root{--bg:#101827;--panel:#182538;--panel2:#22344b;--blue:#1687d9;--white:#f4f7fb;--muted:#9fb0c4;--gold:#f4c95d;--input:#0d1725}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;padding:14px;min-height:100vh;background:var(--bg);color:var(--white);font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;line-height:1.45}
+.container{max-width:760px;margin:0 auto}
+header{margin:4px 0 18px}h1{margin:0;font-size:1.7rem;letter-spacing:.5px}
+.subtitle{margin-top:4px;color:var(--blue);font-size:.82rem;font-weight:700}
+.panel{margin-bottom:14px;padding:16px;background:var(--panel);border-radius:12px}
+.panel-title{font-size:1.1rem;font-weight:700;margin-bottom:4px}
+.desc{color:var(--muted);font-size:.85rem;margin-bottom:12px}
+textarea{display:block;width:100%;min-height:220px;padding:12px;border:1px solid #30445d;border-radius:8px;background:var(--input);color:var(--white);font:16px/1.5 -apple-system,BlinkMacSystemFont,sans-serif;resize:vertical;outline:none}
+.controls{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:14px}
+label{font-size:.95rem;font-weight:600}
+input{width:76px;padding:9px 6px;border:1px solid #30445d;border-radius:7px;background:var(--input);color:var(--white);font-size:16px;font-weight:700;text-align:center}
+.hint,.count{color:var(--muted);font-size:.85rem}
+.buttons{display:flex;gap:9px;margin-top:16px}
+button{min-height:46px;padding:11px 15px;border:0;border-radius:8px;background:var(--panel2);color:var(--white);font-size:1rem;font-weight:700;touch-action:manipulation}
+button:active{transform:scale(.98)}
+button.primary{flex:1;background:var(--blue)}
+.count{margin:8px 0 12px;font-size:.9rem}
+.table-wrap{overflow:auto;max-height:55vh;border-radius:8px;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:.94rem}
+th{position:sticky;top:0;background:var(--panel2);padding:10px 7px;text-align:center}
+td{padding:10px 7px;border-bottom:1px solid #293b52;text-align:center}
+td.name{text-align:left;overflow-wrap:anywhere}
+tr.group-first td{color:var(--gold);font-weight:700}
+tr.alt{background:#1d2d42}
+.empty{padding:34px 12px;color:var(--muted);text-align:center}
+@media(max-width:420px){body{padding:11px}.panel{padding:14px}h1{font-size:1.55rem}}
+</style>
+</head>
+<body>
+<main class="container">
+<header><h1>GRID SHUFFLER</h1><div class="subtitle">HATANAZO RACE GRID SYSTEM</div></header>
+<section class="panel">
+<div class="panel-title">参加者リスト</div>
+<div class="desc">参加者名を1行に1名ずつ入力してください。</div>
+<textarea id="namesInput" placeholder="TARO&#10;JIRO&#10;SATO&#10;..."></textarea>
+<div class="controls">
+<label for="chunkSize">1グループの人数</label>
+<input type="number" id="chunkSize" value="5" min="1" step="1" inputmode="numeric">
+<span class="hint">名（最後のグループは端数可）</span>
+</div>
+<div class="buttons">
+<button class="primary" id="shuffleBtn" type="button">🔀 ランダム抽選</button>
+<button id="clearBtn" type="button">入力クリア</button>
+</div>
+</section>
+<section class="panel">
+<div class="panel-title">STARTING GRID</div>
+<div class="count" id="countLabel">抽選前</div>
+<div class="table-wrap"><table>
+<thead><tr><th style="width:34%">GROUP</th><th style="width:22%">GRID</th><th>DRIVER</th></tr></thead>
+<tbody id="resultBody"><tr><td colspan="3" class="empty">まだ抽選されていません</td></tr></tbody>
+</table></div>
+</section>
+</main>
+<script>
+"use strict";
+function getNames(){
+ return document.getElementById("namesInput").value.split(/\r?\n/).map(v=>v.trim()).filter(Boolean);
+}
+function randomIndex(max){
+ if(window.crypto&&window.crypto.getRandomValues){
+  const a=new Uint32Array(1);window.crypto.getRandomValues(a);return a[0]%max;
+ }
+ return Math.floor(Math.random()*max);
+}
+function draw(){
+ const names=getNames();
+ const size=Number.parseInt(document.getElementById("chunkSize").value,10);
+ if(names.length<2){window.alert("参加者を2名以上入力してください。");return;}
+ if(!Number.isInteger(size)||size<1){window.alert("グループ人数には1以上の整数を入力してください。");return;}
+ for(let i=names.length-1;i>0;i--){const j=randomIndex(i+1);[names[i],names[j]]=[names[j],names[i]];}
+ const body=document.getElementById("resultBody");body.replaceChildren();
+ names.forEach((name,index)=>{
+  const group=Math.floor(index/size)+1,grid=index%size+1;
+  const tr=document.createElement("tr");
+  if(grid===1)tr.classList.add("group-first");
+  if(group%2===0)tr.classList.add("alt");
+  const groupCell=document.createElement("td");groupCell.textContent="GROUP "+group;
+  const gridCell=document.createElement("td");gridCell.textContent=String(grid).padStart(2,"0");
+  const nameCell=document.createElement("td");nameCell.className="name";nameCell.textContent=name;
+  tr.append(groupCell,gridCell,nameCell);body.appendChild(tr);
+ });
+ document.getElementById("countLabel").textContent=names.length+" DRIVERS  /  "+Math.ceil(names.length/size)+" GROUPS";
+}
+function clearAll(){
+ document.getElementById("namesInput").value="";
+ document.getElementById("resultBody").innerHTML='<tr><td colspan="3" class="empty">まだ抽選されていません</td></tr>';
+ document.getElementById("countLabel").textContent="抽選前";
+}
+document.getElementById("shuffleBtn").addEventListener("click",draw);
+document.getElementById("clearBtn").addEventListener("click",clearAll);
+</script>
+</body>
+</html>
